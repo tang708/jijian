@@ -1,0 +1,1505 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>纪检监察数字学习大屏</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/antd@5.8.6/dist/reset.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background-color: #0a1929;
+            color: #ffffff;
+            overflow-x: hidden;
+            line-height: 1.4;
+        }
+        
+        .container {
+            max-width: 1920px;
+            margin: 0 auto;
+            padding: 16px;
+            min-height: 100vh;
+            display: grid;
+            grid-template-rows: auto auto 1fr auto;
+            gap: 16px;
+        }
+        
+        /* 标题样式 */
+        .header {
+            text-align: center;
+            padding: 8px 0;
+        }
+        
+        h1 {
+            color: #00e5ff;
+            font-size: 28px;
+            font-weight: bold;
+            text-shadow: 0 0 15px rgba(0, 229, 255, 0.5);
+            animation: glow 2s ease-in-out infinite alternate;
+            letter-spacing: 1px;
+        }
+        
+        @keyframes glow {
+            from {
+                text-shadow: 0 0 15px rgba(0, 229, 255, 0.5);
+            }
+            to {
+                text-shadow: 0 0 25px rgba(0, 229, 255, 0.8), 0 0 40px rgba(0, 229, 255, 0.4);
+            }
+        }
+        
+        /* 页面加载动画 */
+        .loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #0a1929;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            transition: opacity 0.5s ease;
+        }
+        
+        .loading::after {
+            content: '';
+            width: 50px;
+            height: 50px;
+            border: 3px solid rgba(0, 229, 255, 0.3);
+            border-top-color: #00e5ff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+        
+        .loading.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        /* 轮播区域样式 */
+        .carousel-container {
+            background: rgba(16, 36, 56, 0.8);
+            border: 1px solid rgba(0, 229, 255, 0.3);
+            border-radius: 12px;
+            box-shadow: 0 4px 16px rgba(0, 229, 255, 0.2);
+            padding: 16px;
+            position: relative;
+            backdrop-filter: blur(10px);
+        }
+        
+        .section-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 12px;
+            color: #00e5ff;
+            display: flex;
+            align-items: center;
+        }
+        
+        .section-title::before {
+            content: "";
+            display: inline-block;
+            width: 4px;
+            height: 18px;
+            background: #00e5ff;
+            margin-right: 10px;
+            border-radius: 2px;
+        }
+        
+        .carousel-content {
+            height: 120px;
+            position: relative;
+            margin-bottom: 12px;
+        }
+        
+        .carousel-item {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            transform: translateX(30px);
+            transition: all 0.6s ease-in-out;
+            cursor: pointer;
+            padding: 16px;
+            border-radius: 8px;
+            background: rgba(22, 42, 62, 0.6);
+            border: 1px solid rgba(0, 229, 255, 0.1);
+        }
+        
+        .carousel-item.active {
+            opacity: 1;
+            transform: translateX(0);
+        }
+        
+        .carousel-item:hover {
+            background: rgba(22, 42, 62, 0.8);
+            border-color: rgba(0, 229, 255, 0.3);
+            box-shadow: 0 4px 12px rgba(0, 229, 255, 0.2);
+        }
+        
+        .carousel-item h3 {
+            font-size: 16px;
+            margin-bottom: 8px;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+        }
+        
+        .carousel-item h3::before {
+            content: "●";
+            color: #00e5ff;
+            margin-right: 8px;
+            font-size: 10px;
+        }
+        
+        .carousel-item p {
+            font-size: 14px;
+            color: #b0c4de;
+            line-height: 1.4;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        
+        .carousel-item .item-type {
+            font-size: 12px;
+            color: #00e5ff;
+            margin-top: 8px;
+            display: -webkit-box;
+            -webkit-line-clamp: 1;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        
+        /* 轮播控制按钮 */
+        .carousel-control {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 32px;
+            height: 32px;
+            background: rgba(0, 229, 255, 0.2);
+            border: 1px solid rgba(0, 229, 255, 0.3);
+            border-radius: 50%;
+            color: #00e5ff;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 10;
+        }
+        
+        .carousel-control:hover {
+            background: rgba(0, 229, 255, 0.4);
+            transform: translateY(-50%) scale(1.1);
+        }
+        
+        .carousel-control.prev {
+            left: 12px;
+        }
+        
+        .carousel-control.next {
+            right: 12px;
+        }
+        
+        /* 轮播底部样式 */
+        .carousel-footer {
+            text-align: right;
+        }
+        
+        .view-all-btn {
+            background: linear-gradient(135deg, #00e5ff, #0088ff);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0, 229, 255, 0.3);
+        }
+        
+        .view-all-btn:hover {
+            background: linear-gradient(135deg, #00c8ff, #0066ff);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(0, 229, 255, 0.4);
+        }
+        
+        /* 图表区域样式 */
+        .charts-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            flex: 1;
+        }
+        
+        .chart-item {
+            background: rgba(16, 36, 56, 0.8);
+            border: 1px solid rgba(0, 229, 255, 0.3);
+            border-radius: 12px;
+            box-shadow: 0 4px 16px rgba(0, 229, 255, 0.2);
+            padding: 16px;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+        
+        .chart-item:hover {
+            box-shadow: 0 6px 20px rgba(0, 229, 255, 0.3);
+            transform: translateY(-1px);
+        }
+        
+        .chart-title {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 16px;
+            color: #00e5ff;
+            display: flex;
+            align-items: center;
+        }
+        
+        .chart-title::before {
+            content: "";
+            display: inline-block;
+            width: 4px;
+            height: 16px;
+            background: #00e5ff;
+            margin-right: 10px;
+            border-radius: 2px;
+        }
+        
+        #yearly-chart {
+            height: 200px;
+        }
+        
+        #type-chart {
+            height: 200px;
+        }
+        
+        /* 详细信息弹窗样式 */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+        }
+        
+        .modal-content {
+            background: rgba(16, 36, 56, 0.95);
+            border: 1px solid rgba(0, 229, 255, 0.4);
+            border-radius: 12px;
+            margin: 10% auto;
+            padding: 24px;
+            width: 90%;
+            max-width: 700px;
+            position: relative;
+            box-shadow: 0 8px 32px rgba(0, 229, 255, 0.3);
+            animation: modalFadeIn 0.5s ease-out;
+        }
+        
+        @keyframes modalFadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9) translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+        
+        .close {
+            position: absolute;
+            right: 12px;
+            top: 12px;
+            font-size: 24px;
+            cursor: pointer;
+            color: #00e5ff;
+            transition: all 0.3s ease;
+        }
+        
+        .close:hover {
+            color: #ffffff;
+            transform: rotate(90deg);
+        }
+        
+        .modal-content h2 {
+            color: #00e5ff;
+            margin-bottom: 20px;
+            font-size: 20px;
+            border-bottom: 1px solid rgba(0, 229, 255, 0.3);
+            padding-bottom: 12px;
+        }
+        
+        .modal-content p {
+            margin-bottom: 12px;
+            line-height: 1.5;
+            color: #b0c4de;
+        }
+        
+        .modal-content p strong {
+            color: #00e5ff;
+        }
+        
+        .modal-content a {
+            color: #00e5ff;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+        
+        .modal-content a:hover {
+            text-decoration: underline;
+            color: #ffffff;
+        }
+        
+        /* 所有案例弹窗样式 */
+        .all-cases-content {
+            max-height: 80vh;
+            overflow-y: auto;
+            width: 90%;
+            max-width: 800px;
+        }
+        
+        #all-cases-content {
+            margin-top: 16px;
+        }
+        
+        .case-item {
+            background: rgba(22, 42, 62, 0.6);
+            border: 1px solid rgba(0, 229, 255, 0.3);
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 12px;
+            transition: all 0.3s ease;
+        }
+        
+        .case-item:hover {
+            background: rgba(22, 42, 62, 0.8);
+            border-color: rgba(0, 229, 255, 0.5);
+            box-shadow: 0 4px 12px rgba(0, 229, 255, 0.2);
+        }
+        
+        .case-item h3 {
+            color: #00e5ff;
+            margin-bottom: 8px;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .case-item h3::before {
+            content: "●";
+            color: #00e5ff;
+            margin-right: 8px;
+            font-size: 10px;
+        }
+        
+        .case-number {
+            color: #00e5ff;
+            font-weight: bold;
+            margin-right: 8px;
+        }
+        
+        .case-item p {
+            margin-bottom: 6px;
+            line-height: 1.4;
+        }
+        
+        .case-item p strong {
+            color: #00e5ff;
+        }
+        
+        /* AI学习模块样式 */
+        .ai-module {
+            background: rgba(16, 36, 56, 0.8);
+            border: 1px solid rgba(0, 229, 255, 0.3);
+            border-radius: 12px;
+            box-shadow: 0 4px 16px rgba(0, 229, 255, 0.2);
+            padding: 16px;
+            backdrop-filter: blur(10px);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .ai-module::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 229, 255, 0.1), transparent);
+            animation: shine 3s infinite;
+        }
+        
+        @keyframes shine {
+            0% {
+                left: -100%;
+            }
+            100% {
+                left: 100%;
+            }
+        }
+        
+        .ai-module h2 {
+            font-size: 18px;
+            color: #00e5ff;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .ai-module h2::before {
+            content: "";
+            display: inline-block;
+            width: 4px;
+            height: 18px;
+            background: #00e5ff;
+            margin-right: 10px;
+            border-radius: 2px;
+        }
+        
+        /* AI功能区域 */
+        .ai-features {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+        
+        .feature-section {
+            background: rgba(22, 42, 62, 0.6);
+            border: 1px solid rgba(0, 229, 255, 0.3);
+            border-radius: 8px;
+            padding: 16px;
+            transition: all 0.3s ease;
+        }
+        
+        .feature-section:hover {
+            border-color: rgba(0, 229, 255, 0.5);
+            box-shadow: 0 4px 12px rgba(0, 229, 255, 0.2);
+        }
+        
+        .feature-section h3 {
+            color: #00e5ff;
+            margin-bottom: 12px;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .feature-section h3::before {
+            content: "●";
+            color: #00e5ff;
+            margin-right: 8px;
+            font-size: 10px;
+        }
+        
+        /* 案例选择器 */
+        .case-selector {
+            display: flex;
+            gap: 8px;
+        }
+        
+        #case-select {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid rgba(0, 229, 255, 0.3);
+            border-radius: 16px;
+            background: rgba(16, 36, 56, 0.8);
+            color: #ffffff;
+            font-size: 12px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+        
+        #case-select:focus {
+            border-color: #00e5ff;
+            box-shadow: 0 0 8px rgba(0, 229, 255, 0.3);
+        }
+        
+        #case-select option {
+            background: rgba(16, 36, 56, 0.9);
+            color: #ffffff;
+        }
+        
+        /* 分析案例按钮 */
+        #analyze-case-btn {
+            padding: 0 16px;
+            background: linear-gradient(135deg, #00e5ff, #0088ff);
+            color: white;
+            border: none;
+            border-radius: 16px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0, 229, 255, 0.3);
+        }
+        
+        #analyze-case-btn:hover {
+            background: linear-gradient(135deg, #00c8ff, #0066ff);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(0, 229, 255, 0.4);
+        }
+        
+        /* 统计选项 */
+        .stats-options {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        
+        .stats-btn {
+            padding: 8px 16px;
+            background: rgba(0, 229, 255, 0.1);
+            border: 1px solid rgba(0, 229, 255, 0.3);
+            border-radius: 16px;
+            color: #00e5ff;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .stats-btn:hover {
+            background: rgba(0, 229, 255, 0.2);
+            border-color: #00e5ff;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 229, 255, 0.3);
+        }
+        
+        /* AI聊天容器 */
+        .ai-chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 180px;
+            background: rgba(22, 42, 62, 0.6);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        /* 聊天消息区域 */
+        .chat-messages {
+            flex: 1;
+            padding: 16px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        /* 消息样式 */
+        .message {
+            max-width: 80%;
+            padding: 10px 14px;
+            border-radius: 16px;
+            animation: messageFadeIn 0.3s ease-out;
+        }
+        
+        @keyframes messageFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        /* 机器人消息 */
+        .bot-message {
+            align-self: flex-start;
+            background: rgba(0, 229, 255, 0.1);
+            border: 1px solid rgba(0, 229, 255, 0.3);
+            color: #b0c4de;
+            border-bottom-left-radius: 4px;
+        }
+        
+        /* 用户消息 */
+        .user-message {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #00e5ff, #0088ff);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+        
+        /* 聊天输入区域 */
+        .chat-input-area {
+            display: flex;
+            padding: 12px;
+            border-top: 1px solid rgba(0, 229, 255, 0.3);
+            background: rgba(16, 36, 56, 0.8);
+        }
+        
+        /* 聊天输入框 */
+        #chat-input {
+            flex: 1;
+            padding: 10px 14px;
+            border: 1px solid rgba(0, 229, 255, 0.3);
+            border-radius: 20px;
+            background: rgba(22, 42, 62, 0.6);
+            color: #ffffff;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+        
+        #chat-input:focus {
+            border-color: #00e5ff;
+            box-shadow: 0 0 8px rgba(0, 229, 255, 0.3);
+        }
+        
+        #chat-input::placeholder {
+            color: #b0c4de;
+        }
+        
+        /* 发送按钮 */
+        #send-btn {
+            margin-left: 8px;
+            padding: 0 20px;
+            background: linear-gradient(135deg, #00e5ff, #0088ff);
+            color: white;
+            border: none;
+            border-radius: 20px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0, 229, 255, 0.3);
+        }
+        
+        #send-btn:hover {
+            background: linear-gradient(135deg, #00c8ff, #0066ff);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(0, 229, 255, 0.4);
+        }
+        
+        #send-btn:active {
+            transform: translateY(0);
+        }
+        
+        /* 加载动画 */
+        .loading-message {
+            align-self: flex-start;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 10px 14px;
+            background: rgba(0, 229, 255, 0.1);
+            border: 1px solid rgba(0, 229, 255, 0.3);
+            border-radius: 16px;
+            border-bottom-left-radius: 4px;
+        }
+        
+        .loading-dot {
+            width: 6px;
+            height: 6px;
+            background: #00e5ff;
+            border-radius: 50%;
+            animation: loadingBounce 1.4s infinite ease-in-out both;
+        }
+        
+        .loading-dot:nth-child(1) {
+            animation-delay: -0.32s;
+        }
+        
+        .loading-dot:nth-child(2) {
+            animation-delay: -0.16s;
+        }
+        
+        @keyframes loadingBounce {
+            0%, 80%, 100% {
+                transform: scale(0);
+            }
+            40% {
+                transform: scale(1);
+            }
+        }
+        
+        /* 响应式设计 */
+        @media screen and (max-width: 1024px) {
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .ai-features {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+        }
+        
+        @media screen and (max-width: 768px) {
+            .container {
+                padding: 12px;
+                gap: 12px;
+            }
+            
+            .carousel-container,
+            .chart-item,
+            .ai-module {
+                padding: 12px;
+            }
+            
+            h1 {
+                font-size: 20px;
+            }
+            
+            .section-title,
+            .chart-title,
+            .ai-module h2 {
+                font-size: 16px;
+            }
+            
+            .carousel-content {
+                height: 100px;
+            }
+            
+            #yearly-chart,
+            #type-chart {
+                height: 180px;
+            }
+            
+            .ai-chat-container {
+                height: 150px;
+            }
+        }
+        
+        /* 自定义滚动条 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: rgba(16, 36, 56, 0.5);
+            border-radius: 3px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: rgba(0, 229, 255, 0.5);
+            border-radius: 3px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 229, 255, 0.8);
+        }
+    </style>
+</head>
+<body>
+    <!-- 页面加载动画 -->
+    <div class="loading" id="loading"></div>
+    
+    <div class="container">
+        <h1>纪检监察数字化ai学习系统</h1>
+        
+        <!-- 轮播显示区域 -->
+        <div class="carousel-container">
+            <h2 class="section-title">违纪案例轮播</h2>
+            <div class="carousel-content" id="carousel">
+                <!-- 轮播内容将通过JavaScript动态生成 -->
+            </div>
+            <div class="carousel-footer">
+                <button class="view-all-btn" onclick="showAllCases()">查看全部</button>
+            </div>
+        </div>
+        
+        <!-- 图表区域 -->
+        <div class="charts-container">
+            <!-- 每年违纪人数竖状图 -->
+            <div class="chart-item">
+                <h2 class="chart-title">每年违纪人数统计</h2>
+                <div id="yearly-chart"></div>
+            </div>
+            
+            <!-- 违纪类型饼状图 -->
+            <div class="chart-item">
+                <h2 class="chart-title">违纪类型分布</h2>
+                <div id="type-chart"></div>
+            </div>
+        </div>
+        
+        <!-- 纪检知识AI学习模块 -->
+        <div class="ai-module">
+            <h2>纪检知识AI学习模块</h2>
+            <div class="ai-features">
+                <div class="feature-section">
+                    <h3>案例解析</h3>
+                    <div class="case-selector">
+                        <select id="case-select">
+                            <option value="">选择一个案例进行解析</option>
+                            <!-- 案例选项将通过JavaScript动态生成 -->
+                        </select>
+                        <button id="analyze-case-btn">分析案例</button>
+                    </div>
+                </div>
+                <div class="feature-section">
+                    <h3>数据统计</h3>
+                    <div class="stats-options">
+                        <button class="stats-btn" data-type="yearly">年度违纪统计分析</button>
+                        <button class="stats-btn" data-type="type">违纪类型分析</button>
+                    </div>
+                </div>
+            </div>
+            <div class="ai-chat-container">
+                <div class="chat-messages" id="chat-messages">
+                    <div class="message bot-message">
+                        <p>您好！我是纪检监察知识AI助手，有什么可以帮您解答的问题吗？</p>
+                    </div>
+                </div>
+                <div class="chat-input-area">
+                    <input type="text" id="chat-input" placeholder="请输入您的问题..." autocomplete="off">
+                    <button id="send-btn">发送</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 详细信息弹窗 -->
+    <div id="detail-modal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2 id="modal-name"></h2>
+            <p><strong>违纪类型:</strong> <span id="modal-type"></span></p>
+            <p><strong>时间:</strong> <span id="modal-time"></span></p>
+            <p><strong>事件:</strong> <span id="modal-event"></span></p>
+            <p><strong>链接:</strong> <a id="modal-link" href="" target="_blank"></a></p>
+        </div>
+    </div>
+    
+    <!-- 类型详情弹窗 -->
+    <div id="type-detail-modal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2 id="type-modal-title"></h2>
+            <div id="type-modal-content">
+                <!-- 类型详情将通过JavaScript动态生成 -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- 所有案例弹窗 -->
+    <div id="all-cases-modal" class="modal">
+        <div class="modal-content all-cases-content">
+            <span class="close">&times;</span>
+            <h2>所有违纪案例</h2>
+            <div id="all-cases-content">
+                <!-- 所有案例将通过JavaScript动态生成 -->
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 轮播功能
+        let currentIndex = 0;
+        let carouselInterval;
+        
+        // 全局数据变量
+        let items = [];
+        let yearlyStats = {};
+        let typeStats = {};
+        let detailedTypeStats = {};
+        
+        // 数据加载
+        fetch('/api/data')
+            .then(response => response.json())
+            .then(data => {
+                console.log('数据加载成功:', data);
+                // 隐藏加载动画
+                document.getElementById('loading').classList.add('hidden');
+                
+                items = data.data;
+                yearlyStats = data.yearly_stats;
+                typeStats = data.type_stats;
+                detailedTypeStats = data.detailed_type_stats;
+                
+                initCarousel();
+                initYearlyChart(data.yearly_stats);
+                initTypeChart(data.type_stats, data.detailed_type_stats);
+                initCaseSelector(data.data);
+            })
+            .catch(error => {
+                console.error('数据加载失败:', error);
+                // 隐藏加载动画
+                document.getElementById('loading').classList.add('hidden');
+                
+                // 显示错误信息
+                const carousel = document.getElementById('carousel');
+                carousel.innerHTML = '<div style="text-align: center; padding: 50px; color: #ff6b6b;">数据加载失败，请刷新页面重试</div>';
+            });
+        
+        // 初始化案例选择器
+        function initCaseSelector(data) {
+            const caseSelect = document.getElementById('case-select');
+            
+            // 清空选择器
+            caseSelect.innerHTML = '<option value="">选择一个案例进行解析</option>';
+            
+            // 填充案例选项
+            data.forEach((item, index) => {
+                const option = document.createElement('option');
+                option.value = index;
+                option.textContent = `${item.name} - ${item.type} - ${item.time}`;
+                caseSelect.appendChild(option);
+            });
+        }
+        
+        // 初始化轮播
+        function initCarousel() {
+            const carousel = document.getElementById('carousel');
+            carousel.innerHTML = ''; // 清空
+
+            items.forEach((item, index) => {
+                const carouselItem = document.createElement('div');
+                carouselItem.className = 'carousel-item' + (index === 0 ? ' active' : '');
+                carouselItem.innerHTML = `
+                    <h3>${item.name}</h3>
+                    <p>${item.event.substring(0, 100)}${item.event.length > 100 ? '...' : ''}</p>
+                    <p class="item-type">${item.type} · ${item.time}</p>
+                `;
+                carouselItem.dataset.index = index;
+                carousel.appendChild(carouselItem);
+            });
+
+            // 事件委托：点击轮播项显示详情
+            carousel.addEventListener('click', function(e) {
+                const targetItem = e.target.closest('.carousel-item');
+                if (targetItem) {
+                    const index = targetItem.dataset.index;
+                    if (index !== undefined) {
+                        showDetail(items[parseInt(index)]);
+                    }
+                }
+            });
+
+            // 添加控制按钮（如果已存在则先移除避免重复）
+            const parent = carousel.parentElement;
+            const oldPrev = parent.querySelector('.carousel-control.prev');
+            const oldNext = parent.querySelector('.carousel-control.next');
+            if (oldPrev) oldPrev.remove();
+            if (oldNext) oldNext.remove();
+
+            const prevBtn = document.createElement('div');
+            prevBtn.className = 'carousel-control prev';
+            prevBtn.innerHTML = '‹';
+            prevBtn.onclick = () => prevSlide();
+
+            const nextBtn = document.createElement('div');
+            nextBtn.className = 'carousel-control next';
+            nextBtn.innerHTML = '›';
+            nextBtn.onclick = () => nextSlide();
+
+            parent.appendChild(prevBtn);
+            parent.appendChild(nextBtn);
+
+            // 启动轮播
+            startCarousel();
+
+            // 鼠标悬停暂停
+            carousel.addEventListener('mouseenter', () => clearInterval(carouselInterval));
+            carousel.addEventListener('mouseleave', () => startCarousel());
+        }
+        
+        // 启动轮播
+        function startCarousel() {
+            carouselInterval = setInterval(() => {
+                nextSlide();
+            }, 3000);
+        }
+        
+        // 上一张
+        function prevSlide() {
+            const carouselItems = document.querySelectorAll('.carousel-item');
+            carouselItems[currentIndex].classList.remove('active');
+            currentIndex = (currentIndex - 1 + items.length) % items.length;
+            carouselItems[currentIndex].classList.add('active');
+        }
+        
+        // 下一张
+        function nextSlide() {
+            const carouselItems = document.querySelectorAll('.carousel-item');
+            carouselItems[currentIndex].classList.remove('active');
+            currentIndex = (currentIndex + 1) % items.length;
+            carouselItems[currentIndex].classList.add('active');
+        }
+        
+        // 显示详细信息
+        function showDetail(item) {
+            const modal = document.getElementById('detail-modal');
+            const modalName = document.getElementById('modal-name');
+            const modalType = document.getElementById('modal-type');
+            const modalTime = document.getElementById('modal-time');
+            const modalEvent = document.getElementById('modal-event');
+            const modalLink = document.getElementById('modal-link');
+            
+            modalName.textContent = item.name;
+            modalType.textContent = item.type;
+            modalTime.textContent = item.time;
+            modalEvent.textContent = item.event;
+            modalLink.textContent = item.link;
+            modalLink.href = item.link;
+            
+            modal.style.display = 'block';
+        }
+        
+        // 显示类型详情
+        function showTypeDetail(type, detailedStats) {
+            const modal = document.getElementById('type-detail-modal');
+            const modalTitle = document.getElementById('type-modal-title');
+            const modalContent = document.getElementById('type-modal-content');
+            
+            modalTitle.textContent = `${type}类型详细分布`;
+            
+            let content = '<h3>详细分类:</h3><ul>';
+            let total = 0;
+            
+            // 确保detailedStats是对象
+            if (!detailedStats || typeof detailedStats !== 'object') {
+                detailedStats = {};
+            }
+            
+            for (const [subType, count] of Object.entries(detailedStats)) {
+                total += count;
+            }
+            
+            // 排序详细分类，按数量降序
+            const sortedSubTypes = Object.entries(detailedStats)
+                .sort((a, b) => b[1] - a[1]);
+            
+            for (const [subType, count] of sortedSubTypes) {
+                const percentage = ((count / total) * 100).toFixed(2);
+                content += `<li>${subType}: ${count}人 (${percentage}%)</li>`;
+            }
+            
+            content += '</ul>';
+            content += `<p><strong>总计:</strong> ${total}人</p>`;
+            
+            // 根据不同类型提供更详细的分析
+            let analysis = '';
+            if (type === '违纪') {
+                analysis = '该类型违纪主要集中在职务犯罪领域，包括受贿、贪污等行为。这些违纪行为严重损害了国家和人民的利益，应当加强监管和打击力度。';
+            } else if (type === '中央八大项') {
+                analysis = '该类型违纪主要涉及违反中央八项规定精神的行为，包括公车私用、违规发放补贴、大操大办等。这些行为严重影响了党员干部的形象，应当加强警示教育。';
+            } else {
+                analysis = '该类型违纪需要根据具体情况进行分析，加强针对性的教育和管理。';
+            }
+            
+            content += `<p><strong>分析:</strong> ${analysis}</p>`;
+            
+            modalContent.innerHTML = content;
+            modal.style.display = 'block';
+        }
+        
+        // 初始化每年违纪人数图表
+        function initYearlyChart(yearlyStats) {
+            const chart = echarts.init(document.getElementById('yearly-chart'));
+            
+            const years = Object.keys(yearlyStats);
+            const counts = Object.values(yearlyStats);
+            
+            const option = {
+                backgroundColor: 'transparent',
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: {
+                        type: 'shadow',
+                        shadowStyle: {
+                            color: 'rgba(0, 229, 255, 0.1)'
+                        }
+                    },
+                    backgroundColor: 'rgba(16, 36, 56, 0.9)',
+                    borderColor: 'rgba(0, 229, 255, 0.3)',
+                    textStyle: {
+                        color: '#b0c4de'
+                    }
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '15%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: years,
+                    axisLabel: {
+                        rotate: 45,
+                        color: '#b0c4de'
+                    },
+                    axisLine: {
+                        lineStyle: {
+                            color: 'rgba(0, 229, 255, 0.3)'
+                        }
+                    },
+                    axisTick: {
+                        lineStyle: {
+                            color: 'rgba(0, 229, 255, 0.3)'
+                        }
+                    }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '人数',
+                    nameTextStyle: {
+                        color: '#b0c4de'
+                    },
+                    axisLabel: {
+                        color: '#b0c4de'
+                    },
+                    axisLine: {
+                        lineStyle: {
+                            color: 'rgba(0, 229, 255, 0.3)'
+                        }
+                    },
+                    axisTick: {
+                        lineStyle: {
+                            color: 'rgba(0, 229, 255, 0.3)'
+                        }
+                    },
+                    splitLine: {
+                        lineStyle: {
+                            color: 'rgba(0, 229, 255, 0.1)'
+                        }
+                    }
+                },
+                // 添加数据缩放功能，支持左右滑动
+                dataZoom: [
+                    {
+                        type: 'inside',
+                        start: 0,
+                        end: Math.min(100, (5 / years.length) * 100),
+                        zoomLock: false
+                    },
+                    {
+                        show: true,
+                        type: 'slider',
+                        bottom: 5,
+                        start: 0,
+                        end: Math.min(100, (5 / years.length) * 100),
+                        borderColor: 'rgba(0, 229, 255, 0.3)',
+                        fillerColor: 'rgba(0, 229, 255, 0.1)',
+                        handleStyle: {
+                            color: '#00e5ff',
+                            borderColor: 'rgba(0, 229, 255, 0.5)'
+                        },
+                        textStyle: {
+                            color: '#b0c4de'
+                        }
+                    }
+                ],
+                series: [{
+                    data: counts,
+                    type: 'bar',
+                    itemStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: '#00e5ff' },
+                            { offset: 1, color: '#0a1929' }
+                        ]),
+                        borderRadius: [4, 4, 0, 0]
+                    },
+                    emphasis: {
+                        itemStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                { offset: 0, color: '#00e5ff' },
+                                { offset: 1, color: '#1a3a5a' }
+                            ])
+                        }
+                    },
+                    animationDelay: function (idx) {
+                        return idx * 100;
+                    }
+                }]
+            };
+            
+            chart.setOption(option);
+            
+            // 响应式调整
+            window.addEventListener('resize', () => {
+                chart.resize();
+            });
+        }
+        
+        // 初始化违纪类型饼状图
+        function initTypeChart(typeStats, detailedTypeStats) {
+            const chart = echarts.init(document.getElementById('type-chart'));
+            
+            const data = Object.entries(typeStats).map(([name, value]) => ({
+                name,
+                value
+            }));
+            
+            const option = {
+                backgroundColor: 'transparent',
+                tooltip: {
+                    trigger: 'item',
+                    formatter: '{a} <br/>{b}: {c} ({d}%)',
+                    backgroundColor: 'rgba(16, 36, 56, 0.9)',
+                    borderColor: 'rgba(0, 229, 255, 0.3)',
+                    textStyle: {
+                        color: '#b0c4de'
+                    }
+                },
+                legend: {
+                    orient: 'vertical',
+                    left: 10,
+                    data: Object.keys(typeStats),
+                    textStyle: {
+                        color: '#b0c4de'
+                    },
+                    itemWidth: 12,
+                    itemHeight: 12
+                },
+                series: [{
+                    name: '违纪类型',
+                    type: 'pie',
+                    radius: '60%',
+                    center: ['60%', '50%'],
+                    data: data,
+                    itemStyle: {
+                        color: function(params) {
+                            const colors = ['#00e5ff', '#00c8ff', '#00aaff', '#0088ff', '#0066ff'];
+                            return colors[params.dataIndex % colors.length];
+                        },
+                        borderColor: 'rgba(16, 36, 56, 0.8)',
+                        borderWidth: 2
+                    },
+                    emphasis: {
+                        itemStyle: {
+                            shadowBlur: 15,
+                            shadowOffsetX: 0,
+                            shadowColor: 'rgba(0, 229, 255, 0.5)'
+                        }
+                    },
+                    label: {
+                        color: '#b0c4de'
+                    },
+                    labelLine: {
+                        lineStyle: {
+                            color: 'rgba(0, 229, 255, 0.3)'
+                        }
+                    }
+                }]
+            };
+            
+            chart.setOption(option);
+            
+            // 点击事件
+            chart.on('click', params => {
+                showTypeDetail(params.name, detailedTypeStats[params.name]);
+            });
+            
+            // 响应式调整
+            window.addEventListener('resize', () => {
+                chart.resize();
+            });
+        }
+        
+        // 显示所有案例
+        function showAllCases() {
+            const modal = document.getElementById('all-cases-modal');
+            const content = document.getElementById('all-cases-content');
+            
+            // 清空内容
+            content.innerHTML = '';
+            
+            // 生成所有案例
+            items.forEach((item, index) => {
+                const caseItem = document.createElement('div');
+                caseItem.className = 'case-item';
+                caseItem.innerHTML = `
+                    <h3><span class="case-number">${index + 1}.</span> ${item.name}</h3>
+                    <p><strong>违纪类型:</strong> ${item.type}</p>
+                    <p><strong>时间:</strong> ${item.time}</p>
+                    <p><strong>事件:</strong> ${item.event}</p>
+                    ${item.link ? `<p><strong>链接:</strong> <a href="${item.link}" target="_blank">${item.link}</a></p>` : ''}
+                `;
+                content.appendChild(caseItem);
+            });
+            
+            modal.style.display = 'block';
+        }
+        
+        // 关闭弹窗
+        document.querySelectorAll('.close').forEach(closeBtn => {
+            closeBtn.onclick = function() {
+                const modal = this.closest('.modal');
+                modal.style.display = 'none';
+            };
+        });
+        
+        // 点击弹窗外部关闭
+        window.onclick = function(event) {
+            const modals = document.querySelectorAll('.modal');
+            modals.forEach(modal => {
+                if (event.target == modal) {
+                    modal.style.display = 'none';
+                }
+            });
+        }
+        
+        // AI聊天功能
+        document.addEventListener('DOMContentLoaded', function() {
+            const chatInput = document.getElementById('chat-input');
+            const sendBtn = document.getElementById('send-btn');
+            const chatMessages = document.getElementById('chat-messages');
+            const caseSelect = document.getElementById('case-select');
+            const analyzeCaseBtn = document.getElementById('analyze-case-btn');
+            const statsBtns = document.querySelectorAll('.stats-btn');
+            
+            // 发送消息
+            function sendMessage(message) {
+                if (message) {
+                    // 添加用户消息
+                    addMessage(message, 'user');
+                    chatInput.value = '';
+                    
+                    // 显示加载动画
+                    showLoading();
+                    
+                    // 发送请求到API
+                    fetch('/api/ai/chat', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ message: message })
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        // 隐藏加载动画
+                        hideLoading();
+                        
+                        if (data.answer) {
+                            // 添加AI回复
+                            addMessage(data.answer, 'bot');
+                        } else if (data.error) {
+                            // 添加错误消息
+                            addMessage('抱歉，发生错误：' + data.error, 'bot');
+                        }
+                    })
+                    .catch(error => {
+                        // 隐藏加载动画
+                        hideLoading();
+                        // 添加错误消息
+                        addMessage('抱歉，网络错误，请稍后重试', 'bot');
+                        console.error('聊天请求失败:', error);
+                    });
+                }
+            }
+            
+            // 添加消息到聊天界面
+            function addMessage(text, type) {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = 'message ' + (type === 'user' ? 'user-message' : 'bot-message');
+                messageDiv.innerHTML = `<p>${text}</p>`;
+                chatMessages.appendChild(messageDiv);
+                // 滚动到底部
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+            
+            // 显示加载动画
+            function showLoading() {
+                const loadingDiv = document.createElement('div');
+                loadingDiv.className = 'loading-message';
+                loadingDiv.id = 'loading-message';
+                loadingDiv.innerHTML = `
+                    <div class="loading-dot"></div>
+                    <div class="loading-dot"></div>
+                    <div class="loading-dot"></div>
+                `;
+                chatMessages.appendChild(loadingDiv);
+                // 滚动到底部
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+            
+            // 隐藏加载动画
+            function hideLoading() {
+                const loadingDiv = document.getElementById('loading-message');
+                if (loadingDiv) {
+                    loadingDiv.remove();
+                }
+            }
+            
+            // 分析案例
+            function analyzeCase() {
+                const selectedIndex = caseSelect.value;
+                if (selectedIndex) {
+                    const selectedCase = items[selectedIndex];
+                    const message = `请分析以下纪检案例：\n姓名：${selectedCase.name}\n违纪类型：${selectedCase.type}\n时间：${selectedCase.time}\n事件：${selectedCase.event}\n\n请提供详细的违纪分析、相关法律法规依据以及预防建议。`;
+                    sendMessage(message);
+                }
+            }
+            
+            // 分析统计数据
+            function analyzeStats(type) {
+                let message = '';
+                if (type === 'yearly') {
+                    message = `请分析以下年度违纪统计数据：\n${Object.entries(yearlyStats).map(([year, count]) => `${year}年: ${count}人`).join('\n')}\n\n请提供趋势分析、原因分析以及预防建议。`;
+                } else if (type === 'type') {
+                    message = `请分析以下违纪类型统计数据：\n${Object.entries(typeStats).map(([type, count]) => `${type}: ${count}人`).join('\n')}\n\n请提供类型分布分析、主要问题以及预防建议。`;
+                }
+                if (message) {
+                    sendMessage(message);
+                }
+            }
+            
+            // 绑定发送按钮点击事件
+            sendBtn.addEventListener('click', function() {
+                sendMessage(chatInput.value.trim());
+            });
+            
+            // 绑定输入框回车事件
+            chatInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    sendMessage(chatInput.value.trim());
+                }
+            });
+            
+            // 绑定分析案例按钮点击事件
+            analyzeCaseBtn.addEventListener('click', analyzeCase);
+            
+            // 绑定统计分析按钮点击事件
+            statsBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const statsType = this.dataset.type;
+                    analyzeStats(statsType);
+                });
+            });
+        });
+    </script>
+</body>
+</html>
+
+
+
+
+
+
+
+
